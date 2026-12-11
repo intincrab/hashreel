@@ -71,9 +71,12 @@ function tick(now: number) {
     if (frame !== shown) {
       shown = frame;
       stage.show(frame / config.fps);
+      // Every half second is enough to follow a background that changes.
+      if (frame % Math.max(1, Math.round(config.fps / 2)) === 0 || !viewport.style.backgroundColor) cornerOwed = 3;
       clock.textContent = `Drawing frame ${frame + 1} of ${Math.round(config.duration * config.fps)} in this tab.`;
     }
     sheet.offer(frame, stageEl.querySelector('canvas'));
+    if (cornerOwed > 0 && --cornerOwed === 0) readCorner();
     scrub.value = String(t);
     scrub.style.setProperty('--progress', `${(t / config.duration) * 100}%`);
     timeEl.textContent = `${t.toFixed(2)} / ${config.duration.toFixed(2)}`;
@@ -87,20 +90,12 @@ const stacked = window.matchMedia('(max-width: 960px)');
 /**
  * Side by side, the reel's column is as wide as the picture at the bench's
  * height, so there are no bars beside it, but never more than 55% of the row,
- * so the script keeps room. A reel too wide for that sits at the top of its
- * column at its own height, controls under it, so it has no bars either.
+ * so the script keeps room. Both boxes always share one height; a reel too
+ * wide for its box sits centred in it on its own background colour.
  */
 function sizeBench(reel: ReelConfig) {
   const side = !stacked.matches && !main.classList.contains('no-code') && !main.classList.contains('revealing');
-  const player = viewport.parentElement as HTMLElement;
-  const short = (height: number | null) => {
-    player.classList.toggle('player--short', height !== null);
-    viewport.style.height = height === null ? '' : `${height}px`;
-  };
-  if (!side) {
-    short(null);
-    return;
-  }
+  if (!side) return;
   const css = getComputedStyle(main);
   const row = main.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   // The stylesheet's height for the bench: clamp(340px, 100svh - 300px, 520px).
@@ -108,11 +103,23 @@ function sizeBench(reel: ReelConfig) {
   const controls = (viewport.nextElementSibling as HTMLElement).offsetHeight;
   const aspect = reel.width / reel.height;
   const hug = Math.round((bench - controls) * aspect);
-  const width = Math.min(hug, Math.round(row * 0.55));
-  main.style.setProperty('--reel-w', `${width}px`);
-  short(width < hug ? Math.round(width / aspect) : null);
+  main.style.setProperty('--reel-w', `${Math.min(hug, Math.round(row * 0.55))}px`);
 }
 window.addEventListener('resize', () => requestAnimationFrame(fit));
+
+// The box around the picture takes the reel's own background, read from the
+// picture's corner a moment after a frame lands, so any space around it
+// reads as more of the reel rather than as bars.
+const corner = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+corner.canvas.width = corner.canvas.height = 1;
+let cornerOwed = 0;
+function readCorner() {
+  const source = stageEl.querySelector('canvas');
+  if (!source || !source.width) return;
+  corner.drawImage(source, 0, 0, 1, 1, 0, 0, 1, 1);
+  const [r, g, b] = corner.getImageData(0, 0, 1, 1).data;
+  viewport.style.backgroundColor = `rgb(${r} ${g} ${b})`;
+}
 
 function fit() {
   if (!config) return;
