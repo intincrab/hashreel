@@ -16,9 +16,9 @@
   --ok: #9cc79a;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Everything sits in one centred column of at most 920px, with at least
-     7% of the width on each side. Resolved against the body's width. */
-  --gutter: max(28px, 7%, (100% - 920px) / 2);
+  /* Everything sits in one centred column of at most 1200px, with at least
+     3% of the width on each side. Resolved against the body's width. */
+  --gutter: max(24px, 3%, (100% - 1200px) / 2);
 
   /* Read by the code editor's theme. */
   --ink: #e6e6e6;
