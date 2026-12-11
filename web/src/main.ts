@@ -5,7 +5,7 @@ import init, { decode, encode } from './wasm/hashreel.js';
 import { createEditor } from './editor';
 import { EXAMPLES } from './examples';
 import { Reveal } from './reveal';
-import { Glow } from './glow';
+import { Sheet } from './sheet';
 import { Stage, type ReelConfig, type ReelError } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -21,7 +21,6 @@ const timeEl = $<HTMLOutputElement>('time');
 const sizeEl = $<HTMLSpanElement>('size');
 const sizeDots = $<HTMLSpanElement>('size-dots');
 const clock = $<HTMLElement>('clock');
-const glow = new Glow($<HTMLCanvasElement>('glow'));
 const sizeText = $<HTMLSpanElement>('size-text');
 const factScript = $<HTMLElement>('fact-script');
 const factFrame = $<HTMLElement>('fact-frame');
@@ -41,6 +40,10 @@ const messageOf = (err: unknown) => {
 // ── playback ───────────────────────────────────────────────────────────────
 
 const stage = new Stage(stageEl);
+const sheet = new Sheet($<HTMLOListElement>('sheet'), (seconds) => {
+  seek(seconds);
+  shown = -1;
+});
 let config: ReelConfig | null = null;
 let playing = true;
 let t = 0;
@@ -68,10 +71,9 @@ function tick(now: number) {
     if (frame !== shown) {
       shown = frame;
       stage.show(frame / config.fps);
-      glow.touch();
       clock.textContent = `Drawing frame ${frame + 1} of ${Math.round(config.duration * config.fps)} in this tab.`;
     }
-    glow.draw(stageEl.querySelector('canvas'));
+    sheet.offer(frame, stageEl.querySelector('canvas'));
     scrub.value = String(t);
     scrub.style.setProperty('--progress', `${(t / config.duration) * 100}%`);
     timeEl.textContent = `${t.toFixed(2)} / ${config.duration.toFixed(2)}`;
@@ -88,7 +90,6 @@ function fit() {
   const scale = Math.max(0, Math.min(width / config.width, height / config.height));
   stageEl.style.width = `${Math.floor(config.width * scale)}px`;
   stageEl.style.height = `${Math.floor(config.height * scale)}px`;
-  glow.touch();
 }
 new ResizeObserver(fit).observe(viewport);
 
@@ -115,6 +116,7 @@ stage.onReady = (next, restored) => {
   scrub.step = String(1 / next.fps);
   if (t >= next.duration) seek(0);
   shown = -1;
+  sheet.setReel(next);
   if (changed) fit();
   if (!restored) showError(null);
   if (first) setPlaying(playing);
@@ -148,7 +150,6 @@ function apply(code: string) {
   sizeText.textContent = note;
   sizeDots.dataset.level = String(level);
   factScript.textContent = `${code.length.toLocaleString('en')} characters`;
-  glow.setText(fragment);
   markExample(code);
   stage.load(code, fragment.length);
 }
