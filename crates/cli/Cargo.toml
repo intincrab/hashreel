@@ -1,0 +1,13 @@
+[package]
+name = "hashreel"
+description = "Render a hashreel link to MP4 or PNG on the command line"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hashreel"
+path = "src/main.rs"
+
+[dependencies]
+hashreel-core = { path = "../core" }

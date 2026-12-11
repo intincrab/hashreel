@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="A video that lives entirely in its link. Written in a few lines of script, rendered in your browser by Rust." />
+    <title>hashreel — the video is the link</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e0d0c'/%3E%3Cpath d='M11 6 9 26M21 6l-2 20M6 12h21M5 20h21' stroke='%23ff5b1f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="mark" href="./" aria-label="hashreel home"><span class="hash">#</span>hashreel</a>
+      <p class="tag">the whole video lives in the link</p>
+      <div class="actions">
+        <label class="examples">
+          <span class="sr">Load an example</span>
+          <select id="examples"></select>
+        </label>
+        <button id="reveal-pick" class="btn ghost" type="button" title="Get the code back out of any copy of a hashreel video">Reveal a video</button>
+        <input id="reveal-file" type="file" accept="video/*,.mp4,.webm,.mov,.mkv" hidden />
+        <button id="toggle-code" class="btn ghost" type="button" aria-pressed="true">Hide code</button>
+        <button id="copy" class="btn primary" type="button">Copy link</button>
+      </div>
+    </header>
+
+    <main id="main" class="layout">
+      <section class="code" aria-label="Reel code">
+        <div id="editor" class="editor"></div>
+        <details class="ref">
+          <summary>Reference</summary>
+          <div class="ref-body">
+            <p>The script runs once per frame. <code>t</code> is seconds, <code>p</code> is 0 → 1 over the reel, plus <code>frame w h fps duration bytes PI TAU</code>.</p>
+            <dl>
+              <dt>Setup</dt><dd><code>video(width, height, fps, seconds)</code> first, then <code>background(color)</code></dd>
+              <dt>Style</dt><dd><code>fill(c)</code> <code>no_fill()</code> <code>stroke(c, width)</code> <code>no_stroke()</code> <code>alpha(a)</code> <code>blend("add")</code></dd>
+              <dt>Shapes</dt><dd><code>rect(x, y, w, h, radius?)</code> <code>circle(x, y, r)</code> <code>ellipse(x, y, rx, ry)</code> <code>line(x1, y1, x2, y2)</code> <code>arc(x, y, r, from, to)</code> <code>poly([[x, y], …])</code> <code>path([…])</code></dd>
+              <dt>Text</dt><dd><code>font(size, "sans" | "serif" | "mono", weight?)</code> <code>align("center")</code> <code>text(s, x, y)</code> <code>text_width(s)</code></dd>
+              <dt>Move</dt><dd><code>push()</code> <code>pop()</code> <code>translate(x, y)</code> <code>rotate(radians)</code> <code>scale(s)</code></dd>
+              <dt>Colour</dt><dd><code>"#ff5b1f"</code> <code>hsl(h, s, l, a?)</code> <code>rgb(r, g, b, a?)</code> <code>mix(a, b, k)</code> <code>fade(c, a)</code></dd>
+              <dt>Timing</dt><dd><code>seg(t, start, dur, ease?)</code> → 0..1 · <code>keys(t, [[time, value], …], ease?)</code> · <code>ease(name, k)</code>: linear in out inOut sine expo back elastic bounce</dd>
+              <dt>Maths</dt><dd><code>lerp</code> <code>clamp</code> <code>map(v, a, b, c, d)</code> <code>smooth</code> <code>fract</code> <code>rnd(i, salt?)</code> <code>noise(x, y?)</code> <code>int</code> plus <code>sin cos sqrt hypot atan2 min max …</code></dd>
+            </dl>
+          </div>
+        </details>
+      </section>
+
+      <section id="watch" class="watch" aria-label="Reel">
+        <div id="reveal" class="reveal" hidden aria-labelledby="reveal-title">
+          <div class="reveal-head">
+            <div>
+              <p class="eyebrow">Reveal</p>
+              <h2 id="reveal-title" class="reveal-title"></h2>
+            </div>
+            <button id="reveal-close" class="btn ghost" type="button">Close</button>
+          </div>
+          <div class="reveal-body">
+            <div class="reveal-frame">
+              <div class="reveal-fit">
+                <div id="reveal-media" class="reveal-media">
+                  <div class="reveal-picture">
+                    <video id="reveal-video" muted loop playsinline controls></video>
+                    <canvas id="reveal-heat" class="reveal-heat" aria-hidden="true"></canvas>
+                  </div>
+                  <div id="reveal-timeline" class="reveal-timeline" hidden></div>
+                </div>
+              </div>
+            </div>
+            <div class="reveal-side">
+              <ol class="reveal-steps">
+                <li id="reveal-read" data-state="idle">
+                  <strong>Read the code from the grain</strong>
+                  <span class="meter"></span>
+                  <p class="detail"></p>
+                </li>
+                <li id="reveal-proof" data-state="idle">
+                  <strong>Check every frame against it</strong>
+                  <span class="meter"></span>
+                  <p class="detail"></p>
+                </li>
+              </ol>
+              <div id="reveal-verdict" class="reveal-verdict" hidden aria-live="polite"></div>
+              <button id="reveal-open" class="btn primary" type="button" disabled>Open the code</button>
+            </div>
+          </div>
+        </div>
+        <div id="viewport" class="viewport">
+          <div id="stage" class="stage"></div>
+          <div id="loading" class="loading">Loading the renderer…</div>
+        </div>
+        <div id="error" class="error" role="alert" hidden></div>
+        <div class="transport">
+          <button id="play" class="btn icon" type="button" aria-label="Pause">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z" /><path class="i-play" d="M4 2.5v11l9-5.5z" /></svg>
+          </button>
+          <input id="scrub" class="scrub" type="range" min="0" max="1" step="any" value="0" aria-label="Time" />
+          <output id="time" class="time">0.00 / 0.00</output>
+        </div>
+        <div class="footer">
+          <p id="size" class="size"></p>
+          <div class="export">
+            <span id="export-status" class="export-status" aria-live="polite"></span>
+            <button id="export" class="btn" type="button">Download MP4</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div id="drop" class="drop" hidden><p>Drop a video to reveal the code inside it</p></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,310 @@
+import './style.css';
+import init, { decode, encode } from './wasm/hashreel.js';
+import { createEditor } from './editor';
+import { EXAMPLES } from './examples';
+import { Reveal } from './reveal';
+import { Stage, type ReelConfig, type ReelError } from './stage';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const main = $<HTMLElement>('main');
+const viewport = $<HTMLDivElement>('viewport');
+const stageEl = $<HTMLDivElement>('stage');
+const loading = $<HTMLDivElement>('loading');
+const errorEl = $<HTMLDivElement>('error');
+const playBtn = $<HTMLButtonElement>('play');
+const scrub = $<HTMLInputElement>('scrub');
+const timeEl = $<HTMLOutputElement>('time');
+const sizeEl = $<HTMLParagraphElement>('size');
+const toggleCode = $<HTMLButtonElement>('toggle-code');
+const copyBtn = $<HTMLButtonElement>('copy');
+const examples = $<HTMLSelectElement>('examples');
+const exportBtn = $<HTMLButtonElement>('export');
+const exportStatus = $<HTMLSpanElement>('export-status');
+
+type Failure = { message?: unknown };
+const messageOf = (err: unknown) => {
+  const m = (err as Failure | null)?.message;
+  return typeof m === 'string' ? m : String(err);
+};
+
+// ── playback ───────────────────────────────────────────────────────────────
+
+const stage = new Stage(stageEl);
+let config: ReelConfig | null = null;
+let playing = true;
+let t = 0;
+let anchor = performance.now();
+let shown = -1;
+let exporting: AbortController | null = null;
+
+function setPlaying(next: boolean) {
+  playing = next;
+  anchor = performance.now() - t * 1000;
+  playBtn.classList.toggle('paused', !playing);
+  playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+
+function seek(seconds: number) {
+  if (!config) return;
+  t = Math.min(Math.max(seconds, 0), config.duration - 1 / config.fps);
+  anchor = performance.now() - t * 1000;
+}
+
+function tick(now: number) {
+  if (config && !exporting) {
+    if (playing) t = ((now - anchor) / 1000) % config.duration;
+    const frame = Math.floor(t * config.fps + 1e-6);
+    if (frame !== shown) {
+      shown = frame;
+      stage.show(frame / config.fps);
+    }
+    scrub.value = String(t);
+    timeEl.textContent = `${t.toFixed(2)} / ${config.duration.toFixed(2)}`;
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function fit() {
+  if (!config) return;
+  const box = viewport.getBoundingClientRect();
+  const scale = Math.min(box.width / config.width, box.height / config.height);
+  stageEl.style.width = `${Math.floor(config.width * scale)}px`;
+  stageEl.style.height = `${Math.floor(config.height * scale)}px`;
+}
+new ResizeObserver(fit).observe(viewport);
+
+// ── errors ─────────────────────────────────────────────────────────────────
+
+let markError: (line: number | null) => void = () => {};
+
+function showError(error: ReelError | null) {
+  errorEl.hidden = !error;
+  errorEl.textContent = error ? (error.line ? `Line ${error.line}: ${error.message}` : error.message) : '';
+  markError(error?.line ?? null);
+}
+
+stage.onReady = (next, restored) => {
+  const first = !config;
+  const changed = !config || config.width !== next.width || config.height !== next.height;
+  config = next;
+  loading.hidden = true;
+  scrub.max = String(next.duration);
+  scrub.step = String(1 / next.fps);
+  if (t >= next.duration) seek(0);
+  shown = -1;
+  if (changed) fit();
+  if (!restored) showError(null);
+  if (first) setPlaying(playing);
+};
+stage.onError = (error) => {
+  showError(error);
+  // Nothing has ever drawn: show the code so the mistake can be fixed.
+  if (!config) {
+    loading.hidden = true;
+    setCodeVisible(true);
+  }
+};
+
+// ── the link ───────────────────────────────────────────────────────────────
+
+let fragment = '';
+
+function describeSize(chars: number): string {
+  const n = chars.toLocaleString('en');
+  if (chars <= 2000) return `${n} characters in the link · short enough to paste anywhere`;
+  if (chars <= 8000) return `${n} characters in the link · some chat apps may cut it`;
+  return `${n} characters in the link · too long for most chat apps`;
+}
+
+function apply(code: string) {
+  fragment = encode(code);
+  history.replaceState(null, '', `#${fragment}`);
+  sizeEl.textContent = describeSize(fragment.length);
+  stage.load(code, fragment.length);
+}
+
+// ── boot ───────────────────────────────────────────────────────────────────
+
+await init();
+
+let initial = EXAMPLES[0].code;
+let startError: string | null = null;
+const opened = location.hash.length > 1;
+if (opened) {
+  try {
+    initial = decode(location.hash);
+  } catch (err) {
+    startError = messageOf(err);
+  }
+}
+
+let pending = 0;
+const editor = createEditor($('editor'), initial, (code) => {
+  window.clearTimeout(pending);
+  pending = window.setTimeout(() => apply(code), 200);
+});
+markError = editor.markError;
+
+for (const ex of [{ id: '', name: 'Examples…', code: '' }, ...EXAMPLES]) {
+  examples.append(new Option(ex.name, ex.id, false, false));
+}
+examples.addEventListener('change', () => {
+  const ex = EXAMPLES.find((e) => e.id === examples.value);
+  examples.value = '';
+  if (!ex) return;
+  editor.set(ex.code);
+  seek(0);
+  setCodeVisible(true);
+});
+
+function setCodeVisible(visible: boolean) {
+  main.classList.toggle('no-code', !visible);
+  toggleCode.textContent = visible ? 'Hide code' : 'Show code';
+  toggleCode.setAttribute('aria-pressed', String(visible));
+  requestAnimationFrame(fit);
+}
+toggleCode.addEventListener('click', () => setCodeVisible(main.classList.contains('no-code')));
+
+// Someone opening a link came to watch; a bare visit came to make one.
+setCodeVisible(!opened || startError !== null);
+apply(initial);
+if (startError) showError({ message: startError, line: null, phase: 'load' });
+
+window.addEventListener('hashchange', () => {
+  if (location.hash.slice(1) === fragment) return;
+  try {
+    editor.set(decode(location.hash));
+    seek(0);
+  } catch (err) {
+    showError({ message: messageOf(err), line: null, phase: 'load' });
+  }
+});
+
+copyBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    copyBtn.textContent = 'Copied';
+  } catch {
+    copyBtn.textContent = 'Copy failed';
+  }
+  window.setTimeout(() => (copyBtn.textContent = 'Copy link'), 1600);
+});
+
+playBtn.addEventListener('click', () => setPlaying(!playing));
+scrub.addEventListener('input', () => seek(Number(scrub.value)));
+
+document.addEventListener('keydown', (event) => {
+  const target = event.target as HTMLElement;
+  if (target.closest('.cm-editor, input, select, textarea, video') || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (!config || reveal.active) return;
+  if (event.key === ' ' || event.key === 'k') {
+    event.preventDefault();
+    setPlaying(!playing);
+  } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    event.preventDefault();
+    setPlaying(false);
+    seek(t + (event.key === 'ArrowRight' ? 1 : -1) / config.fps);
+  } else if (event.key === 'Home') {
+    seek(0);
+  }
+});
+
+// ── reveal ─────────────────────────────────────────────────────────────────
+
+const watch = $<HTMLElement>('watch');
+const revealFile = $<HTMLInputElement>('reveal-file');
+const drop = $<HTMLDivElement>('drop');
+let resumeAfterReveal = false;
+
+const reveal = new Reveal({
+  onActive(active) {
+    watch.classList.toggle('revealing', active);
+    if (active) {
+      resumeAfterReveal = playing;
+      setPlaying(false);
+    } else {
+      setPlaying(resumeAfterReveal);
+      requestAnimationFrame(fit);
+    }
+  },
+  onOpen(source) {
+    editor.set(source);
+    seek(0);
+    setCodeVisible(true);
+  },
+});
+
+$('reveal-pick').addEventListener('click', () => revealFile.click());
+revealFile.addEventListener('change', () => {
+  const file = revealFile.files?.[0];
+  revealFile.value = '';
+  if (file) reveal.start(file);
+});
+
+// Drop a video anywhere on the page.
+const isFileDrag = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+let dragDepth = 0;
+document.addEventListener('dragenter', (event) => {
+  if (!isFileDrag(event)) return;
+  dragDepth++;
+  drop.hidden = false;
+});
+document.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) drop.hidden = true;
+});
+document.addEventListener('dragover', (event) => {
+  if (isFileDrag(event)) event.preventDefault();
+});
+document.addEventListener('drop', (event) => {
+  if (!isFileDrag(event)) return;
+  event.preventDefault();
+  dragDepth = 0;
+  drop.hidden = true;
+  const file = Array.from(event.dataTransfer?.files ?? []).find((f) => f.type.startsWith('video/') || /\.(mp4|webm|mov|mkv|m4v)$/i.test(f.name));
+  if (file) reveal.start(file);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && reveal.active) reveal.close();
+});
+
+// ── export ─────────────────────────────────────────────────────────────────
+
+exportBtn.addEventListener('click', async () => {
+  if (exporting) {
+    exporting.abort();
+    return;
+  }
+  if (!config) return;
+  const job = new AbortController();
+  exporting = job;
+  exportBtn.textContent = 'Cancel';
+  const started = performance.now();
+  try {
+    // The encoder is only needed here, so it loads on first use.
+    const { exportMp4 } = await import('./export');
+    const blob = await exportMp4(
+      config,
+      (frame) => stage.grab(frame),
+      (done, total) => {
+        exportStatus.textContent = `Rendering ${Math.round((done / total) * 100)}%`;
+      },
+      job.signal,
+    );
+    const secs = ((performance.now() - started) / 1000).toFixed(1);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `hashreel-${config.width}x${config.height}.mp4`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    exportStatus.textContent = `${(blob.size / 1e6).toFixed(1)} MB in ${secs} s`;
+  } catch (err) {
+    exportStatus.textContent = job.signal.aborted ? 'Cancelled' : messageOf(err);
+  } finally {
+    exporting = null;
+    shown = -1;
+    exportBtn.textContent = 'Download MP4';
+  }
+});
