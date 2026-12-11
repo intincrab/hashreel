@@ -145,7 +145,7 @@ export class Reveal {
     this.step(
       this.proofStep,
       'done',
-      `Compared ${v.frames} frames · typical difference ${v.noise.toFixed(1)} levels of 255, from compression.`,
+      `Compared ${v.frames} frames. The typical difference is ${v.noise.toFixed(1)} levels of 255, from compression.`,
       1,
     );
     this.verdictEl.hidden = false;
@@ -177,9 +177,9 @@ export class Reveal {
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'btn ghost span-btn';
+    btn.className = 'span-btn';
     const [x0, y0, x1, y1] = s.region;
-    btn.textContent = `${secs(s.first, this.fps)}–${secs(s.last + 1, this.fps)} s · x ${pct(x0)}–${pct(x1)}, y ${pct(y0)}–${pct(y1)} · up to ${s.peak.toFixed(0)} levels off`;
+    btn.textContent = `${secs(s.first, this.fps)}–${secs(s.last + 1, this.fps)} s, across ${pct(x0)}–${pct(x1)} and down ${pct(y0)}–${pct(y1)}, up to ${s.peak.toFixed(0)} levels off`;
     btn.addEventListener('click', () => this.seekTo(s));
     li.append(btn);
     return li;
@@ -200,7 +200,7 @@ export class Reveal {
       const h = v.heat[i];
       if (h <= 1) continue;
       const a = Math.min(1, 0.35 + (h - 1) / 6);
-      image.data.set([255, 91, 31, Math.round(a * 200)], i * 4);
+      image.data.set([255, 173, 90, Math.round(a * 200)], i * 4);
     }
     ctx.putImageData(image, 0, 0);
   }

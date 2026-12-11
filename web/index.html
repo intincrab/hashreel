@@ -4,55 +4,37 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#141210" />
     <meta name="description" content="A video that lives entirely in its link. Written in a few lines of script, rendered in your browser by Rust." />
-    <title>hashreel — the video is the link</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e0d0c'/%3E%3Cpath d='M11 6 9 26M21 6l-2 20M6 12h21M5 20h21' stroke='%23ff5b1f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <title>hashreel</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2329251f'/%3E%3Cpath d='M12.5 7 10.5 25M21.5 7l-2 18M7.5 13h18M6.5 19h18' stroke='%23f1eadf' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <header class="bar">
-      <a class="mark" href="./" aria-label="hashreel home"><span class="hash">#</span>hashreel</a>
-      <p class="tag">the whole video lives in the link</p>
-      <div class="actions">
-        <label class="examples">
-          <span class="sr">Load an example</span>
-          <select id="examples"></select>
-        </label>
-        <button id="reveal-pick" class="btn ghost" type="button" title="Get the code back out of any copy of a hashreel video">Reveal a video</button>
-        <input id="reveal-file" type="file" accept="video/*,.mp4,.webm,.mov,.mkv" hidden />
-        <button id="toggle-code" class="btn ghost" type="button" aria-pressed="true">Hide code</button>
-        <button id="copy" class="btn primary" type="button">Copy link</button>
+    <header class="top">
+      <a class="mark" href="./"><span class="mark__hash" aria-hidden="true">#</span>hashreel</a>
+      <nav class="top__nav" aria-label="Page">
+        <a href="#shelf">Examples</a>
+        <a href="#how">How it works</a>
+      </nav>
+      <div class="top__actions">
+        <p id="export-status" class="top__status" aria-live="polite"></p>
+        <button id="reveal-pick" class="pill" type="button">Reveal a video</button>
+        <button id="export" class="pill" type="button">Download MP4</button>
+        <button id="copy" class="pill pill--lamp" type="button">Copy link</button>
       </div>
+      <input id="reveal-file" type="file" accept="video/*,.mp4,.webm,.mov,.mkv" hidden />
     </header>
 
-    <main id="main" class="layout">
-      <section class="code" aria-label="Reel code">
-        <div id="editor" class="editor"></div>
-        <details class="ref">
-          <summary>Reference</summary>
-          <div class="ref-body">
-            <p>The script runs once per frame. <code>t</code> is seconds, <code>p</code> is 0 → 1 over the reel, plus <code>frame w h fps duration bytes PI TAU</code>.</p>
-            <dl>
-              <dt>Setup</dt><dd><code>video(width, height, fps, seconds)</code> first, then <code>background(color)</code></dd>
-              <dt>Style</dt><dd><code>fill(c)</code> <code>no_fill()</code> <code>stroke(c, width)</code> <code>no_stroke()</code> <code>alpha(a)</code> <code>blend("add")</code></dd>
-              <dt>Shapes</dt><dd><code>rect(x, y, w, h, radius?)</code> <code>circle(x, y, r)</code> <code>ellipse(x, y, rx, ry)</code> <code>line(x1, y1, x2, y2)</code> <code>arc(x, y, r, from, to)</code> <code>poly([[x, y], …])</code> <code>path([…])</code></dd>
-              <dt>Text</dt><dd><code>font(size, "sans" | "serif" | "mono", weight?)</code> <code>align("center")</code> <code>text(s, x, y)</code> <code>text_width(s)</code></dd>
-              <dt>Move</dt><dd><code>push()</code> <code>pop()</code> <code>translate(x, y)</code> <code>rotate(radians)</code> <code>scale(s)</code></dd>
-              <dt>Colour</dt><dd><code>"#ff5b1f"</code> <code>hsl(h, s, l, a?)</code> <code>rgb(r, g, b, a?)</code> <code>mix(a, b, k)</code> <code>fade(c, a)</code></dd>
-              <dt>Timing</dt><dd><code>seg(t, start, dur, ease?)</code> → 0..1 · <code>keys(t, [[time, value], …], ease?)</code> · <code>ease(name, k)</code>: linear in out inOut sine expo back elastic bounce</dd>
-              <dt>Maths</dt><dd><code>lerp</code> <code>clamp</code> <code>map(v, a, b, c, d)</code> <code>smooth</code> <code>fract</code> <code>rnd(i, salt?)</code> <code>noise(x, y?)</code> <code>int</code> plus <code>sin cos sqrt hypot atan2 min max …</code></dd>
-            </dl>
-          </div>
-        </details>
-      </section>
-
-      <section id="watch" class="watch" aria-label="Reel">
-        <div id="reveal" class="reveal" hidden aria-labelledby="reveal-title">
-          <div class="reveal-head">
+    <main id="main" class="floor">
+      <section id="watch" class="tile stage" aria-label="Reel">
+        <div id="reveal" class="reveal" hidden aria-labelledby="reveal-head">
+          <div class="reveal__top">
             <div>
-              <p class="eyebrow">Reveal</p>
-              <h2 id="reveal-title" class="reveal-title"></h2>
+              <h2 id="reveal-head" class="tile__title">Reveal</h2>
+              <p id="reveal-title" class="reveal__file"></p>
             </div>
-            <button id="reveal-close" class="btn ghost" type="button">Close</button>
+            <button id="reveal-close" class="pill pill--small" type="button">Close</button>
           </div>
           <div class="reveal-body">
             <div class="reveal-frame">
@@ -80,32 +62,108 @@
                 </li>
               </ol>
               <div id="reveal-verdict" class="reveal-verdict" hidden aria-live="polite"></div>
-              <button id="reveal-open" class="btn primary" type="button" disabled>Open the code</button>
+              <button id="reveal-open" class="pill pill--lamp pill--wide" type="button" disabled>Open the code</button>
             </div>
           </div>
         </div>
-        <div id="viewport" class="viewport">
-          <div id="stage" class="stage"></div>
-          <div id="loading" class="loading">Loading the renderer…</div>
-        </div>
-        <div id="error" class="error" role="alert" hidden></div>
-        <div class="transport">
-          <button id="play" class="btn icon" type="button" aria-label="Pause">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z" /><path class="i-play" d="M4 2.5v11l9-5.5z" /></svg>
-          </button>
-          <input id="scrub" class="scrub" type="range" min="0" max="1" step="any" value="0" aria-label="Time" />
-          <output id="time" class="time">0.00 / 0.00</output>
-        </div>
-        <div class="footer">
-          <p id="size" class="size"></p>
-          <div class="export">
-            <span id="export-status" class="export-status" aria-live="polite"></span>
-            <button id="export" class="btn" type="button">Download MP4</button>
+
+        <div class="scene">
+          <div class="headline">
+            <h1>This video<br />is a link.</h1>
+            <p>A few lines of script, drawn in your browser by Rust. Send the link and the whole reel goes with it.</p>
+          </div>
+
+          <div id="viewport" class="viewport">
+            <div class="object">
+              <div id="stage" class="screen"></div>
+              <i class="crop crop--tl" aria-hidden="true"></i><i class="crop crop--tr" aria-hidden="true"></i><i class="crop crop--bl" aria-hidden="true"></i><i class="crop crop--br" aria-hidden="true"></i>
+            </div>
+            <p id="loading" class="loading">Starting the renderer</p>
+          </div>
+
+          <ol class="notes" aria-label="From script to link">
+            <li>
+              <span class="notes__k">Script</span>
+              <span id="fact-script" class="notes__v"></span>
+            </li>
+            <li>
+              <span class="notes__k">Reel</span>
+              <span id="fact-frame" class="notes__v">Loading</span>
+              <span id="fact-length" class="notes__sub"></span>
+            </li>
+            <li>
+              <span class="notes__k">Link</span>
+              <span id="size" class="notes__v"></span>
+              <span class="notes__sub link-note"><span class="dots" id="size-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="size-text"></span></span>
+            </li>
+          </ol>
+
+          <div id="error" class="error" role="alert" hidden></div>
+
+          <div class="transport">
+            <button id="play" class="play" type="button" aria-label="Pause">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z" /><path class="i-play" d="M5 2.8v10.4l8.2-5.2z" /></svg>
+            </button>
+            <input id="scrub" class="scrub" type="range" min="0" max="1" step="any" value="0" aria-label="Time" />
+            <output id="time" class="time">0.00 / 0.00</output>
+            <button id="toggle-code" class="toggle" type="button" aria-pressed="true" aria-controls="code">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4 1.8 8l3.7 4M10.5 4l3.7 4-3.7 4" /></svg>
+              Script
+            </button>
           </div>
         </div>
       </section>
+
+      <section id="code" class="tile code" aria-labelledby="code-head">
+        <header class="tile__head">
+          <h2 id="code-head" class="tile__title">Script</h2>
+          <p class="tile__hint">The reel redraws as you type</p>
+        </header>
+        <div class="well">
+          <div id="editor" class="editor"></div>
+        </div>
+        <details class="ref">
+          <summary>Reference</summary>
+          <div class="ref-body">
+            <p>The script runs once per frame. <code>t</code> is seconds and <code>p</code> goes from 0 to 1 over the reel. Also set: <code>frame</code> <code>w</code> <code>h</code> <code>fps</code> <code>duration</code> <code>bytes</code> <code>PI</code> <code>TAU</code>.</p>
+            <dl>
+              <dt>Setup</dt><dd><code>video(width, height, fps, seconds)</code> first, then <code>background(color)</code></dd>
+              <dt>Style</dt><dd><code>fill(c)</code> <code>no_fill()</code> <code>stroke(c, width)</code> <code>no_stroke()</code> <code>alpha(a)</code> <code>blend("add")</code></dd>
+              <dt>Shapes</dt><dd><code>rect(x, y, w, h, radius?)</code> <code>circle(x, y, r)</code> <code>ellipse(x, y, rx, ry)</code> <code>line(x1, y1, x2, y2)</code> <code>arc(x, y, r, from, to)</code> <code>poly([[x, y], …])</code> <code>path([…])</code></dd>
+              <dt>Text</dt><dd><code>font(size, "sans" | "serif" | "mono", weight?)</code> <code>align("center")</code> <code>text(s, x, y)</code> <code>text_width(s)</code></dd>
+              <dt>Move</dt><dd><code>push()</code> <code>pop()</code> <code>translate(x, y)</code> <code>rotate(radians)</code> <code>scale(s)</code></dd>
+              <dt>Colour</dt><dd><code>"#ff5b1f"</code> <code>hsl(h, s, l, a?)</code> <code>rgb(r, g, b, a?)</code> <code>mix(a, b, k)</code> <code>fade(c, a)</code></dd>
+              <dt>Timing</dt><dd><code>seg(t, start, dur, ease?)</code> gives 0 to 1. <code>keys(t, [[time, value], …], ease?)</code>. <code>ease(name, k)</code> with linear, in, out, inOut, sine, expo, back, elastic or bounce.</dd>
+              <dt>Maths</dt><dd><code>lerp</code> <code>clamp</code> <code>map(v, a, b, c, d)</code> <code>smooth</code> <code>fract</code> <code>rnd(i, salt?)</code> <code>noise(x, y?)</code> <code>int</code> and <code>sin cos sqrt hypot atan2 min max</code></dd>
+            </dl>
+          </div>
+        </details>
+      </section>
     </main>
-    <div id="drop" class="drop" hidden><p>Drop a video to reveal the code inside it</p></div>
+
+    <section id="shelf" class="shelf" aria-labelledby="shelf-head">
+      <header class="shelf__head">
+        <h2 id="shelf-head">Example reels</h2>
+        <p>Each one is a link. Open it and its script comes along, ready to change.</p>
+      </header>
+      <ul id="examples" class="grid"></ul>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-head">
+      <h2 id="how-head">How it works</h2>
+      <ol class="how__steps">
+        <li><strong>The script is the video.</strong> It is compressed into the part of the link after the #, which browsers never send to a server.</li>
+        <li><strong>Your browser draws it.</strong> A small Rust renderer runs in this tab and paints every frame on the spot.</li>
+        <li><strong>Downloads remember where they came from.</strong> An MP4 carries its script in grain too faint to see. Drop any copy on this page to read it back and check each frame against it.</li>
+      </ol>
+    </section>
+
+    <footer class="foot">
+      <p>Rust, Rhai and tiny-skia, running in this tab</p>
+      <p>Space plays and pauses, the arrow keys step one frame</p>
+    </footer>
+
+    <div id="drop" class="drop" hidden><p>Drop the video to read the script inside it</p></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
