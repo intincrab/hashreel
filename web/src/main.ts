@@ -5,7 +5,7 @@ import init, { decode, encode } from './wasm/hashreel.js';
 import { createEditor } from './editor';
 import { EXAMPLES } from './examples';
 import { Reveal } from './reveal';
-import { Sky } from './sky';
+import { Glow } from './glow';
 import { Stage, type ReelConfig, type ReelError } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -19,9 +19,9 @@ const playBtn = $<HTMLButtonElement>('play');
 const scrub = $<HTMLInputElement>('scrub');
 const timeEl = $<HTMLOutputElement>('time');
 const sizeEl = $<HTMLSpanElement>('size');
-const ledeChars = $<HTMLSpanElement>('lede-chars');
-const clock = $<HTMLSpanElement>('clock');
-const sky = new Sky($<HTMLCanvasElement>('sky'));
+const sizeDots = $<HTMLSpanElement>('size-dots');
+const clock = $<HTMLElement>('clock');
+const glow = new Glow($<HTMLCanvasElement>('glow'));
 const sizeText = $<HTMLSpanElement>('size-text');
 const factScript = $<HTMLElement>('fact-script');
 const factFrame = $<HTMLElement>('fact-frame');
@@ -68,10 +68,10 @@ function tick(now: number) {
     if (frame !== shown) {
       shown = frame;
       stage.show(frame / config.fps);
-      sky.touch();
-      clock.textContent = `Drawing frame ${frame + 1} of ${Math.round(config.duration * config.fps)} in this tab`;
+      glow.touch();
+      clock.textContent = `Drawing frame ${frame + 1} of ${Math.round(config.duration * config.fps)} in this tab.`;
     }
-    sky.draw(stageEl.querySelector('canvas'));
+    glow.draw(stageEl.querySelector('canvas'));
     scrub.value = String(t);
     scrub.style.setProperty('--progress', `${(t / config.duration) * 100}%`);
     timeEl.textContent = `${t.toFixed(2)} / ${config.duration.toFixed(2)}`;
@@ -88,6 +88,7 @@ function fit() {
   const scale = Math.max(0, Math.min(width / config.width, height / config.height));
   stageEl.style.width = `${Math.floor(config.width * scale)}px`;
   stageEl.style.height = `${Math.floor(config.height * scale)}px`;
+  glow.touch();
 }
 new ResizeObserver(fit).observe(viewport);
 
@@ -99,6 +100,8 @@ function showError(error: ReelError | null) {
   errorEl.hidden = !error;
   errorEl.textContent = error ? (error.line ? `Line ${error.line}: ${error.message}` : error.message) : '';
   markError(error?.line ?? null);
+  // The script is where a mistake gets fixed, so keep it in view.
+  if (error && main.classList.contains('no-code')) setCodeVisible(true);
 }
 
 stage.onReady = (next, restored) => {
@@ -129,22 +132,23 @@ stage.onError = (error) => {
 
 let fragment = '';
 
-/** How far a link of this length travels. */
-function describeSize(chars: number): string {
-  if (chars <= 2000) return 'short enough to paste anywhere';
-  if (chars <= 8000) return 'some chat apps may cut it';
-  return 'too long for most chat apps';
+/** How far a link of this length travels: three dots go anywhere, one almost nowhere. */
+function describeSize(chars: number): { level: number; note: string } {
+  if (chars <= 2000) return { level: 3, note: 'fits anywhere' };
+  if (chars <= 8000) return { level: 2, note: 'some chat apps cut it' };
+  return { level: 1, note: 'too long for most chat apps' };
 }
 
 function apply(code: string) {
   fragment = encode(code);
   history.replaceState(null, '', `#${fragment}`);
   const chars = fragment.length.toLocaleString('en');
-  sizeEl.textContent = `${chars} characters`;
-  sizeText.textContent = describeSize(fragment.length);
-  ledeChars.textContent = chars;
+  const { level, note } = describeSize(fragment.length);
+  sizeEl.textContent = `${chars} characters in the link`;
+  sizeText.textContent = note;
+  sizeDots.dataset.level = String(level);
   factScript.textContent = `${code.length.toLocaleString('en')} characters`;
-  sky.setText(fragment);
+  glow.setText(fragment);
   markExample(code);
   stage.load(code, fragment.length);
 }
@@ -175,22 +179,16 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
 }
 
 for (const ex of EXAMPLES) {
-  const chars = encode(ex.code).length.toLocaleString('en');
   const li = el('li', '');
-  const button = el('button', 'row row--button');
+  const button = el('button', 'example');
   button.type = 'button';
   button.dataset.id = ex.id;
+  button.title = `${ex.kind}, ${encode(ex.code).length.toLocaleString('en')} characters`;
   const img = new Image();
   img.src = `${import.meta.env.BASE_URL}examples/${ex.id}.jpg`;
   img.alt = '';
   img.decoding = 'async';
-  img.loading = 'lazy';
-  img.className = 'row__thumb';
-  const name = el('span', 'row__name');
-  name.append(img, document.createTextNode(ex.name));
-  const meta = el('span', 'row__meta');
-  meta.append(el('span', 'row__aside', ex.kind), el('span', 'row__value', `${chars} chars`));
-  button.append(name, el('span', 'row__lead'), meta);
+  button.append(img, el('span', 'example__name', ex.name));
   button.addEventListener('click', () => {
     editor.set(ex.code);
     seek(0);
@@ -203,12 +201,11 @@ for (const ex of EXAMPLES) {
 
 /** The stage is the top of the page. */
 function toStage() {
-  const top = window.scrollY + main.getBoundingClientRect().top - 24;
-  if (window.scrollY > top) window.scrollTo({ top, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
 }
 
 function markExample(code: string) {
-  for (const row of examples.querySelectorAll<HTMLButtonElement>('.row')) {
+  for (const row of examples.querySelectorAll<HTMLButtonElement>('.example')) {
     const ex = EXAMPLES.find((e) => e.id === row.dataset.id);
     if (ex?.code === code) row.setAttribute('aria-current', 'true');
     else row.removeAttribute('aria-current');
@@ -221,6 +218,21 @@ const editor = createEditor($('editor'), initial, (code) => {
   pending = window.setTimeout(() => apply(code), 200);
 });
 markError = editor.markError;
+
+// The script panel's two tabs.
+const tabs = [
+  { tab: $<HTMLButtonElement>('tab-script'), pane: $<HTMLElement>('editor-pane') },
+  { tab: $<HTMLButtonElement>('tab-ref'), pane: $<HTMLElement>('ref-pane') },
+];
+for (const { tab } of tabs) {
+  tab.addEventListener('click', () => {
+    for (const other of tabs) {
+      const on = other.tab === tab;
+      other.tab.setAttribute('aria-selected', String(on));
+      other.pane.hidden = !on;
+    }
+  });
+}
 
 function setCodeVisible(visible: boolean) {
   main.classList.toggle('no-code', !visible);
@@ -236,7 +248,9 @@ apply(initial);
 if (startError) showError({ message: startError, line: null, phase: 'load' });
 
 window.addEventListener('hashchange', () => {
-  if (location.hash.slice(1) === fragment) return;
+  const hash = location.hash.slice(1);
+  // An in-page anchor is not a reel.
+  if (hash === fragment || (hash && document.getElementById(hash))) return;
   try {
     editor.set(decode(location.hash));
     seek(0);
