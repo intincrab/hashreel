@@ -16,7 +16,9 @@
   --ok: #9cc79a;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --gutter: 28px;
+  /* Everything sits in one centred column of at most 920px, with at least
+     7% of the width on each side. Resolved against the body's width. */
+  --gutter: max(28px, 7%, (100% - 920px) / 2);
 
   /* Read by the code editor's theme. */
   --ink: #e6e6e6;
@@ -183,7 +185,7 @@ code {
   /* The reel's column is as wide as the picture at this height (set by fit). */
   grid-template-columns: minmax(0, var(--reel-w, 1.2fr)) minmax(0, 1fr);
   gap: 20px;
-  height: clamp(360px, calc(100svh - 250px), 580px);
+  height: clamp(340px, calc(100svh - 300px), 520px);
   padding: 0 var(--gutter);
 }
 
