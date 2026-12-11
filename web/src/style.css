@@ -3,6 +3,20 @@
    side, the examples and the reel's numbers in a strip below, then notes.
    The only ornament is a contact sheet of the reel set in characters. */
 
+/* Linked from each page's <head>, so a page is styled on its first paint. */
+@import '@fontsource-variable/inter/opsz.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+/* Moving between the editor and How it works crossfades (opted in by an
+   inline rule in each page's <head>), and the title stays where it is. */
+::view-transition-group(root) {
+  animation-duration: 0.18s;
+}
+
+.title {
+  view-transition-name: title;
+}
+
 :root {
   --bg: #181818;
   --text: #f2f2f2;
@@ -171,6 +185,12 @@ code {
 .act--main {
   color: var(--text);
   text-decoration-color: var(--gray);
+}
+
+.act--here {
+  color: var(--text);
+  text-decoration: none;
+  cursor: default;
 }
 
 .act:disabled {
@@ -1013,6 +1033,7 @@ code {
   *::after {
     transition-duration: 0.01ms !important;
   }
+
 }
 
 /* ── how it works ───────────────────────────────────────────────────────── */

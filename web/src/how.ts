@@ -1,8 +1,5 @@
 // The How it works page: fills the diagrams' live slots with the first
 // example's real link and sizes.
-import '@fontsource-variable/inter/opsz.css';
-import '@fontsource-variable/jetbrains-mono/wght.css';
-import './style.css';
 import init, { encode } from './wasm/hashreel.js';
 import { EXAMPLES } from './examples';
 

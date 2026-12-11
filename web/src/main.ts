@@ -1,6 +1,3 @@
-import '@fontsource-variable/inter/opsz.css';
-import '@fontsource-variable/jetbrains-mono/wght.css';
-import './style.css';
 import init, { decode, encode } from './wasm/hashreel.js';
 import { createEditor } from './editor';
 import { EXAMPLES } from './examples';
