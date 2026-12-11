@@ -1,10 +1,11 @@
-import '@fontsource-variable/mona-sans/wdth.css';
+import '@fontsource-variable/inter/opsz.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import './style.css';
 import init, { decode, encode } from './wasm/hashreel.js';
 import { createEditor } from './editor';
 import { EXAMPLES } from './examples';
 import { Reveal } from './reveal';
+import { Sky } from './sky';
 import { Stage, type ReelConfig, type ReelError } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -18,7 +19,9 @@ const playBtn = $<HTMLButtonElement>('play');
 const scrub = $<HTMLInputElement>('scrub');
 const timeEl = $<HTMLOutputElement>('time');
 const sizeEl = $<HTMLSpanElement>('size');
-const sizeDots = $<HTMLSpanElement>('size-dots');
+const ledeChars = $<HTMLSpanElement>('lede-chars');
+const clock = $<HTMLSpanElement>('clock');
+const sky = new Sky($<HTMLCanvasElement>('sky'));
 const sizeText = $<HTMLSpanElement>('size-text');
 const factScript = $<HTMLElement>('fact-script');
 const factFrame = $<HTMLElement>('fact-frame');
@@ -65,7 +68,10 @@ function tick(now: number) {
     if (frame !== shown) {
       shown = frame;
       stage.show(frame / config.fps);
+      sky.touch();
+      clock.textContent = `Drawing frame ${frame + 1} of ${Math.round(config.duration * config.fps)} in this tab`;
     }
+    sky.draw(stageEl.querySelector('canvas'));
     scrub.value = String(t);
     scrub.style.setProperty('--progress', `${(t / config.duration) * 100}%`);
     timeEl.textContent = `${t.toFixed(2)} / ${config.duration.toFixed(2)}`;
@@ -123,21 +129,22 @@ stage.onError = (error) => {
 
 let fragment = '';
 
-/** How far a link of this length travels: three dots fit anywhere, one fits almost nowhere. */
-function describeSize(chars: number): { level: number; note: string } {
-  if (chars <= 2000) return { level: 3, note: 'Short enough to paste anywhere' };
-  if (chars <= 8000) return { level: 2, note: 'Some chat apps may cut it' };
-  return { level: 1, note: 'Too long for most chat apps' };
+/** How far a link of this length travels. */
+function describeSize(chars: number): string {
+  if (chars <= 2000) return 'short enough to paste anywhere';
+  if (chars <= 8000) return 'some chat apps may cut it';
+  return 'too long for most chat apps';
 }
 
 function apply(code: string) {
   fragment = encode(code);
   history.replaceState(null, '', `#${fragment}`);
-  const { level, note } = describeSize(fragment.length);
-  sizeEl.textContent = `${fragment.length.toLocaleString('en')} characters`;
-  sizeDots.dataset.level = String(level);
-  sizeText.textContent = note;
+  const chars = fragment.length.toLocaleString('en');
+  sizeEl.textContent = `${chars} characters`;
+  sizeText.textContent = describeSize(fragment.length);
+  ledeChars.textContent = chars;
   factScript.textContent = `${code.length.toLocaleString('en')} characters`;
+  sky.setText(fragment);
   markExample(code);
   stage.load(code, fragment.length);
 }
@@ -157,8 +164,7 @@ if (opened) {
   }
 }
 
-// The example shelf: a poster, what it is, and how much of a pasteable link it uses.
-const LINK_BUDGET = 2000;
+// The examples, one row each: poster, name, what it is, and its link length.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) {
@@ -169,51 +175,43 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
 }
 
 for (const ex of EXAMPLES) {
-  const chars = encode(ex.code).length;
-  const item = el('li', 'item');
-  item.dataset.id = ex.id;
-
-  const poster = el('div', 'item__poster');
+  const chars = encode(ex.code).length.toLocaleString('en');
+  const li = el('li', '');
+  const button = el('button', 'row row--button');
+  button.type = 'button';
+  button.dataset.id = ex.id;
   const img = new Image();
   img.src = `${import.meta.env.BASE_URL}examples/${ex.id}.jpg`;
   img.alt = '';
   img.decoding = 'async';
   img.loading = 'lazy';
-  poster.append(img, el('span', 'item__badge', 'On the stage'));
-
-  const used = Math.min(5, Math.max(1, Math.ceil((chars / LINK_BUDGET) * 5)));
-  const dots = el('span', 'dots dots--five');
-  dots.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 5; i++) dots.append(el('i', i < used ? 'on' : ''));
-  const budget = el('p', 'item__budget');
-  budget.append(dots, document.createTextNode(`${chars.toLocaleString('en')} of ${LINK_BUDGET.toLocaleString('en')} characters`));
-
-  const tags = el('ul', 'item__tags');
-  for (const tag of ex.tags) tags.append(el('li', 'chip', tag));
-
-  const open = el('button', 'pill pill--lamp pill--small', 'Open');
-  open.type = 'button';
-  open.setAttribute('aria-label', `Open ${ex.name}`);
-  open.addEventListener('click', () => {
+  img.className = 'row__thumb';
+  const name = el('span', 'row__name');
+  name.append(img, document.createTextNode(ex.name));
+  const meta = el('span', 'row__meta');
+  meta.append(el('span', 'row__aside', ex.kind), el('span', 'row__value', `${chars} chars`));
+  button.append(name, el('span', 'row__lead'), meta);
+  button.addEventListener('click', () => {
     editor.set(ex.code);
     seek(0);
     setPlaying(true);
     toStage();
   });
-
-  item.append(poster, el('h3', 'item__name', ex.name), el('p', 'item__kind', ex.kind), budget, tags, open);
-  examples.append(item);
+  li.append(button);
+  examples.append(li);
 }
 
 /** The stage is the top of the page. */
 function toStage() {
-  window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  const top = window.scrollY + main.getBoundingClientRect().top - 24;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
 }
 
 function markExample(code: string) {
-  for (const item of examples.querySelectorAll<HTMLLIElement>('.item')) {
-    const ex = EXAMPLES.find((e) => e.id === item.dataset.id);
-    item.classList.toggle('is-current', ex?.code === code);
+  for (const row of examples.querySelectorAll<HTMLButtonElement>('.row')) {
+    const ex = EXAMPLES.find((e) => e.id === row.dataset.id);
+    if (ex?.code === code) row.setAttribute('aria-current', 'true');
+    else row.removeAttribute('aria-current');
   }
 }
 
@@ -227,6 +225,7 @@ markError = editor.markError;
 function setCodeVisible(visible: boolean) {
   main.classList.toggle('no-code', !visible);
   toggleCode.setAttribute('aria-pressed', String(visible));
+  toggleCode.textContent = visible ? 'Hide script' : 'Show script';
   requestAnimationFrame(fit);
 }
 toggleCode.addEventListener('click', () => setCodeVisible(main.classList.contains('no-code')));
