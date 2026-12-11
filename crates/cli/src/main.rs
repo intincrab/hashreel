@@ -24,14 +24,14 @@ USAGE:
   hashreel link   <file.rhai> [--base URL]
   hashreel source <link>
 
-A link is anything with the reel after '#', e.g. http://localhost:5480/#1K8t…
+A link is anything with the reel after '#', e.g. https://hashreel.vercel.app/#1K8t…
 Rendered videos carry their own source as faint grain; `reveal` reads it back
 from any copy, and --verify re-renders it to show what, if anything, was edited.";
 
 /// Flags that take no value.
 const SWITCHES: [&str; 2] = ["clean", "verify"];
 
-const DEFAULT_BASE: &str = "http://localhost:5480/";
+const DEFAULT_BASE: &str = "https://hashreel.vercel.app/";
 
 struct Args {
     positional: Vec<String>,

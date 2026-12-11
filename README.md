@@ -1,39 +1,63 @@
-# hashreel
+<div align="center">
 
-![The intro reel: "this video is a link." typed out word by word](docs/intro.gif)
+<a href="https://hashreel.vercel.app"><img src="docs/intro.gif" width="220" alt="The intro reel: this video is a link, typed out word by word"></a>
 
-**Videos that live in their link, and links that live in their video.**
+<h1>hashreel</h1>
 
-A hashreel is a few lines of script that draw one frame as a function of time.
-The script is compressed into the URL fragment (the part after `#`, which
-browsers never send to a server), so the link *is* the video. Open it and a
-Rust renderer compiled to WebAssembly plays it in your browser. Hand the same
-link to the command line and it renders an MP4 natively, on every core, with
-the same pixels.
+<p><b>Videos that live in their link, and links that live in their video.</b></p>
 
-The other half: every exported frame also carries the script, woven into the
-picture as faint grain. Drop any copy of the video back into hashreel, even
-re-encoded, shrunk, re-timed or trimmed, and the exact, editable code comes
-back out. Then hashreel re-renders every frame from that code and compares,
-so it can tell you the footage is untouched, or point to where and when it
-was edited.
+<p>
+<a href="https://hashreel.vercel.app"><b>Open hashreel</b></a>
+&nbsp;&nbsp;&nbsp;
+<a href="https://hashreel.vercel.app/how.html">How it works</a>
+&nbsp;&nbsp;&nbsp;
+<a href="#examples">Examples</a>
+&nbsp;&nbsp;&nbsp;
+<a href="#command-line">Command line</a>
+</p>
 
-[Getting started](#getting-started) · [Reveal](#reveal-the-video-carries-its-code) ·
-[Command line](#command-line) · [Reference](#reference) · [How it works](#how-it-works) ·
-[Inspiration](#inspiration)
+</div>
 
-Note: this is an experiment. It runs in recent Chrome, Edge, Firefox and
-Safari (export needs WebCodecs). There's no hosted site yet, so run it
-locally (two commands, below). Issues and pull requests are welcome.
+<br>
 
-![The editor: code on the left, the reel playing on the right](docs/editor.png)
+A hashreel is a few lines of script that draw one frame as a function of
+time. The script is compressed into the part of the link after `#`, which
+browsers never send to a server, so **the link is the video**: no upload, no
+file, no account. Open it and a Rust renderer compiled to WebAssembly plays it
+in your browser.
 
-## Getting started
+Download it as an MP4 and every frame carries the script as faint grain. Drop
+any copy back in, even re-encoded, shrunk or re-timed, and the exact, editable
+code comes back out. hashreel then draws every frame again and compares, so it
+can tell you the footage is untouched, or show where and when it was edited.
 
-```bash
-cd crates/wasm && wasm-pack build --release --target web --out-dir ../../web/src/wasm --out-name hashreel
-cd ../../web && npm install && npm run dev        # http://localhost:5480
+```text
+  ┌────────┐  compress   ┌────────┐   your browser draws it   ┌────────┐
+  │ script │ ──────────▶ │  link  │ ────────────────────────▶ │ frames │
+  └────────┘             └────────┘                           └────────┘
+      ▲                                                            │
+      │                                                            │ Download MP4
+      │ read the grain,                                            ▼
+      │ check every frame   ┌──────────┐   re-encoded,   ┌───────────────────┐
+      └──────────────────── │ copy.mp4 │ ◀── resized ─── │  script in grain  │
+                            └──────────┘                 └───────────────────┘
 ```
+
+<br>
+
+## Examples
+
+Each one is the whole video. Click to watch, then change the script.
+
+| <a href="https://hashreel.vercel.app/#1VVLLjqMwELzzFSVnDzDLEgOZBGmU4x72G1YrDQGTWMPYke0kG0X5rr3vl023QfNAwmq6q7uq2iyX-HlW7hoO2uxxtSd4paA9etdeDHZXUMXDd04fQ4FfAe5kPKzpFI7KJcslBte-Klx0OCBgS_2dNb3P0ZqemtXcCx28GgeM-qw8tImlUZuXIjnrXtm0lI3MMZ01vZvsKdm13cve2ZPpU7GQSvayE5RORhVgT8xW4gcx7tOQY13UOWSxziG0YRijLtb1nnC_BfsQVItsHEyfLR9Rh_hDkwdrQlo-Er_wrWFEIyXNGqxDysNy6IzlT4NvCehhIh9ax4JkUeM7NB4oqpqnWG_H46FNZ5kRyELrjEDkIptAgx7HVA_Uut1ihRvEYhged-UgcIcavYop1al131Fq7grqb5h1lWXcnJzpyQRF6acFvTNvyB2vVmQsoWF_9yT5orIqKkauPjRGfWLRtE29aURcCa2qXtGsV2ssZ6KY5283TYXdNdA9P-B9HgGrLLtjKvz_B2PZs5pDrxz9h89sg5AHUk1--K4nWV80zHuhhFNdSOWMJ8UXYjzSjIpqbw"><img src="web/public/examples/intro.jpg" height="112" alt="This video is a link"></a> | <a href="https://hashreel.vercel.app/#1VZJNTsMwFIT3OcUINkkJidPSNlCxYMkeDuAmbmPVtSPbaVWhbjkAR-QkPKfpD5FsS37fZObZznNMGEPLrZeVEg5GQxvpDjB2Kb3L8O6hjGkdWmFXovLq8BLlOcRO2AO4XiuBymxJubJmizbFvpFVA9tpB4bf7x8UWbSTtTBxwUqW4jRPaJTJIlryarO2ptN1fHfP5lSr7mjbW66d4l7Ee-QYp2jCEnglAsrrOmDRylhISA2WZaGRrwj0KeFheS07h1eUDA-wJJLknWCESckWF8x3VgeqIEhqHw_guAeTK9c23Anihvok1D_ePq9A04Vy8Xzj9hSgYj64haibIep0CHoWc5KeHB4Qt3gkcEQcY7PBh-Y-6eKfzIZApz5JF-5NxJVxMe-NyYV6SuGkvuwk9G8WlhHOufpsUqm4cTQ6QfcyTTGjM2dZeYlSTJPkylfS0mu5etkbF9vzQT-9qMtBe4yO0R8"><img src="web/public/examples/orbits.jpg" height="112" alt="Orbits"></a> | <a href="https://hashreel.vercel.app/#1bVNNr5pAFN3zK254m0F5yKCgxrhomnTXVZt2YVwMMsgEHAyM1eTF_94zAz5rUhMHzv0-5w6zGX2hQyU6Q6YShvKLaoqelOllU0b0tRL6KOGSVAgjvNmMhC4cbpSubSb8PV2VqZAUeX9UIVvG10kcEo9XOOf4Z8HGy8WhPnbtRRfMfyvnspSZD7PXSONq05Z2O_97q_2QFsk-pJ3_8yIB0pUDv2UBME8HT3UBWC73oUf__Hb-t07BseYu6ocwANliABdXeb3fj01Ne0bPeOOVbUcFKT2M8TE6TuLG8BZSseP7YEN3l9TI0sCZxMizOBe9BF6tRtyfhQbmaTIajsIWm2dj-BWAuaB355oQs12jRmoWwMaDgGYvtgnxKLZCieZcCdbLIzMhQdQ4ygLYS9U0UJQLvuJO0bLVhmWLkPxe6B6cV7HNN_JmmP9L9cq0XY8VKqxNyhoBlhTWtRzbqKNm_kFqI7uhXoeBQlLBUyOnuiVUg89jpCilKSkMHEc8Rb2IYwa7dlvlkZBXyLCSWppW6YEfHmkW46yfoTdEOr2HqgziTa1oY7VBDz4iJ4Mqh9LbrVviB-GmlWnOS5_uJBusyppGqeg-pnbyYNgtHHb5jgnxeg3dM3tUt5rOraanVrf2UjlNPxv7b1mepenhwdSJXexi3LwbhsbkM0rGDlMkv1AY9eNR8qJfHC2C1x7PHX_2GD4oR3pCJ6UZNK-D4D9tLTEcyQLpd-8pnmM_3AAbF7orjA8Nrr8"><img src="web/public/examples/chart.jpg" height="112" alt="Bar chart"></a> | <a href="https://hashreel.vercel.app/#1bVRdbtpAEH7nFKMljezGGK9jJ05SKlVqH6pWvQBBiVmv8SrGi7xLAEW89gB96YF6k56kM2sTaFUkm_2Z-b5vvhkYj-EDWNkuVZPXYKQxSjcB2N1KFqDXNhyMx_ApFxXUqpG3MF21ermyGCG3-N5UsgFlwdi8tWYWDp5VIbXH4ywK4DrG1yUt_LvBPBdPi1avm8JjQx5xzhOGx4NaWgdtYALTAeBnys6ABcBE3i40qAax6xqq3FStlDXeRGEyC_pQCjxc3YKtJErStQSnA4GfEVg17gJZnkKMj0P-mt4xHQCglU0hW7hnZ18_f_tyz2CkgS7C5SpxmTenxI8fNVly9jLfWWn2IKq8zQWaaUCXjg5-f_8BZMavn2hGJ-oxgCS8-kcBPmkY4-EMLSlVXZNJc17EMZnUSmG9BI2kZwMjIHer_psnGFHqFjwRgPKp2ikblmVaptcEPSzlXMTSLeNMZEnEZvDi2B2RwHTaCNWKWnrXGVyAgrcQZ9i4JIAM7_coSjfWozO21I0mVdQ59Othi50b8eN-h_uol0SdPajqutwxqxIsvHNH0xjlgEB41azlHexdAIF1QziBZb71sFCFAjyLVR-yRjgJlz5K5Vd-XwSlmUpvGkxTZRcZzWAyQYuRxe35DPYgayOPB6FZzx-MbVWzICZH7MP-iEk18TTqrUmju6N_zus5L1kvgX4YXk8cuA7t_JPw_6hiwyzPypuMHXWxoRTyqhB4dFIZOZ2RCOJ42KjCVgemU3JnQADbI_OhTdu_c13gSQhVuaNuo8gu5T22Es7PnfeWhiJMfXgDMWmPTqfoVXAP50a2w7gAnKIOfgQxrnlKfwturP4A"><img src="web/public/examples/terminal.jpg" height="112" alt="Terminal"></a> | <a href="https://hashreel.vercel.app/#1ZVBLTsMwEN37FE9l45Y0cVJaFSoWXbKHA4TYaSyMHcVu0wh1ywE4IidhnAqplJE8mnme9-aTZdii1spIuBrSBZ-g021rtN3B7UNfdjLFU4BxrvUPCI1CXx4UyzKEjgLjEXqHvnFGoRoqozwlmpIW3d56CHx_fiFP2UFL5Xgu1iLB2S_oraYb9lpWb7vO7a3kkxuhhBTVhGBmVIDFIxarzRhXyhhKe2SwG1a7DgO0hUhTiw8Gsogdr7BokS2J2gytC_yIOelmKHBLhcuEZP4A1PuSGPclrteWS8xiwZLqWwqfty_ki4v6WhvDG294IUhrZM6QrxPcU5v3suURSjDP6QbJ-LEqptMLgUp3dENOM55HIXpcOwEfrpH_cnGX8UhxyrviV_fETuwH"><img src="web/public/examples/ripple.jpg" height="112" alt="Ripple"></a> |
+|:-:|:-:|:-:|:-:|:-:|
+| **This video is a link**<br><sub>579 characters</sub> | **Orbits**<br><sub>476 characters</sub> | **Bar chart**<br><sub>756 characters</sub> | **Terminal**<br><sub>849 characters</sub> | **Ripple**<br><sub>397 characters</sub> |
+
+<br>
+
+<img src="docs/editor.png" alt="The editor: the reel playing on the left, its script on the right, the reel drawn in characters below">
+
+## Writing a reel
 
 Type in the editor and the reel redraws as you go. The address bar always
 holds the current reel, so **Copy link** is the whole save-and-share story.
@@ -107,9 +131,10 @@ Each frame is capped at 30 million steps, so `loop {}` stops with an error
 instead of freezing the tab. Mistakes show the line and keep the last good
 frame on screen.
 
-## Reveal: the video carries its code
+## Checking a video
 
-Click **Reveal a video** (or drop a file anywhere on the page). hashreel
+
+Press **Check a video** (or drop a file anywhere on the page). hashreel
 decodes the video, reads the script back out of the grain, then re-renders
 every frame from it and compares them with what's in the file.
 
@@ -118,7 +143,7 @@ every frame from it and compares them with what's in the file.
 That's a bar chart where someone re-rendered the second half with Wednesday's
 35 changed to 38 and spliced it in. The code came back from the grain, and
 the check flagged exactly that bar and its label, from 3.00 s to 6.00 s.
-**Open the code** puts the recovered script straight into the editor.
+**Open this script** puts the recovered script straight into the editor.
 
 From the command line:
 
@@ -128,7 +153,12 @@ hashreel reveal copy.mp4 -o recovered.rhai     # and saves the script
 hashreel reveal copy.mp4 --verify              # and checks every frame
 ```
 
-### How well it holds up
+<img src="docs/reveal.png" alt="Checking a forged copy: the code comes back, and the one changed bar is marked">
+
+<details>
+<summary><b>How well it holds up</b>: the exact script came back from 47 of 50 mangled copies</summary>
+
+<br>
 
 Measured, not hoped for: each example was rendered once, then mangled nine
 ways with ffmpeg ([`scripts/ladder.sh`](scripts/ladder.sh)). ✓ means the
@@ -154,7 +184,12 @@ close to what upload sites do.) On the check:
 - There's one false alarm: terminal at CRF 32. The encoder puts halos
   around the small coloured window buttons for its first second.
 
-### What it can't do (yet)
+</details>
+
+<details>
+<summary><b>What it can't do yet</b></summary>
+
+<br>
 
 - **It costs bitrate.** A pattern that changes every frame is new
   information to the encoder. Simple motion graphics grow from about
@@ -172,6 +207,8 @@ close to what upload sites do.) On the check:
 - **Size limit.** It carries about 2 KB of compressed script. Past that,
   the CLI refuses and the web export saves a plain file.
 
+</details>
+
 ## Command line
 
 Needs [ffmpeg](https://ffmpeg.org) on your PATH for video in and out.
@@ -179,10 +216,10 @@ Needs [ffmpeg](https://ffmpeg.org) on your PATH for video in and out.
 ```bash
 cargo build --release -p hashreel
 ./target/release/hashreel render examples/orbits.rhai -o orbits.mp4      # file or link
-./target/release/hashreel render "http://localhost:5480/#1VZJ…" -o reel.mp4 --crf 18 -j 8
+./target/release/hashreel render "https://hashreel.vercel.app/#1VZJ…" -o reel.mp4 --crf 18 -j 8
 ./target/release/hashreel frame  examples/chart.rhai --at 2.5 -o chart.png
 ./target/release/hashreel link   examples/intro.rhai                     # prints a link
-./target/release/hashreel source "http://localhost:5480/#1VZJ…"          # prints the script
+./target/release/hashreel source "https://hashreel.vercel.app/#1VZJ…"          # prints the script
 ./target/release/hashreel reveal copy.mp4 --verify -o recovered.rhai
 ```
 
@@ -190,7 +227,22 @@ cargo build --release -p hashreel
 `--clean`. Frames render in parallel; the intro renders 13× faster than real
 time on a laptop.
 
+## Run it locally
+
+```bash
+cd crates/wasm && wasm-pack build --release --target web --out-dir ../../web/src/wasm --out-name hashreel
+cd ../../web && npm install && npm run dev        # http://localhost:5480
+```
+
+It runs in recent Chrome, Edge, Firefox and Safari; export needs WebCodecs.
+This is an experiment, and issues and pull requests are welcome.
+
 ## Reference
+
+<details>
+<summary><b>Everything a script can call</b></summary>
+
+<br>
 
 In scope every frame: `t` (seconds), `p` (0 → 1 over the reel), `frame`, `w`,
 `h`, `fps`, `duration`, `bytes` (length of the link), `PI`, `TAU`.
@@ -208,7 +260,19 @@ In scope every frame: `t` (seconds), `p` (0 → 1 over the reel), `frame`, `w`,
 
 Sizes go up to 3840 px, frame rates to 120, durations to 10 minutes.
 
+</details>
+
 ## How it works
+
+The [How it works page](https://hashreel.vercel.app/how.html) walks one reel
+through the whole system, with diagrams.
+
+<a href="https://hashreel.vercel.app/how.html"><img src="docs/how.png" alt="The How it works page: a frame's grain spelling out one packet of the link"></a>
+
+<details>
+<summary><b>The details</b>: link format, grain, reading it back, the check</summary>
+
+<br>
 
 ```
 crates/core   Rhai engine, tiny-skia canvas, embedded fonts, link codec, grain, proof
@@ -265,7 +329,12 @@ cargo test --workspace          # unit tests: codec, grain, Viterbi, proof, rend
 scripts/ladder.sh               # render, mangle with ffmpeg, reveal; prints the table above
 ```
 
-#### Libraries and tools used
+</details>
+
+<details>
+<summary><b>Libraries and tools used</b></summary>
+
+<br>
 
 - [Rhai](https://rhai.rs): the scripting language
 - [tiny-skia](https://github.com/linebender/tiny-skia): 2D rendering
@@ -276,6 +345,8 @@ scripts/ladder.sh               # render, mangle with ffmpeg, reveal; prints the
 - [CodeMirror](https://codemirror.net): the editor
 - [Vite](https://vite.dev)
 - Fonts: [Inter](https://rsms.me/inter/), [JetBrains Mono](https://www.jetbrains.com/lp/mono/), [Instrument Serif](https://github.com/Instrument/instrument-serif)
+
+</details>
 
 ## Inspiration
 
