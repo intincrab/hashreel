@@ -180,9 +180,10 @@ code {
 
 .desk {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  /* The reel's column is as wide as the picture at this height (set by fit). */
+  grid-template-columns: minmax(0, var(--reel-w, 1.2fr)) minmax(0, 1fr);
   gap: 20px;
-  height: clamp(440px, calc(100svh - 150px), 900px);
+  height: clamp(360px, calc(100svh - 250px), 580px);
   padding: 0 var(--gutter);
 }
 

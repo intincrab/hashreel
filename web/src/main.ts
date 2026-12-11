@@ -84,6 +84,11 @@ requestAnimationFrame(tick);
 
 function fit() {
   if (!config) return;
+  // Side by side, the reel's column hugs the picture, so a square reel leaves
+  // no bars; never more than 62% of the bench, so the script keeps room.
+  const box = main.getBoundingClientRect().width - parseFloat(getComputedStyle(main).paddingLeft) * 2;
+  const hug = Math.round((viewport.clientHeight * config.width) / config.height);
+  main.style.setProperty('--reel-w', `${Math.min(hug, Math.round(box * 0.62))}px`);
   const css = getComputedStyle(viewport);
   const width = viewport.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   const height = viewport.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
