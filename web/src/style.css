@@ -215,6 +215,12 @@ code {
   min-height: 0;
 }
 
+/* A wide reel beside the script: as tall as its picture, at the top. */
+.player--short {
+  grid-template-rows: auto auto;
+  align-content: start;
+}
+
 .viewport {
   position: relative;
   display: grid;

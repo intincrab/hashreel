@@ -82,13 +82,41 @@ function tick(now: number) {
 }
 requestAnimationFrame(tick);
 
+const stacked = window.matchMedia('(max-width: 960px)');
+
+/**
+ * Side by side, the reel's column is as wide as the picture at the bench's
+ * height, so there are no bars beside it, but never more than 55% of the row,
+ * so the script keeps room. A reel too wide for that sits at the top of its
+ * column at its own height, controls under it, so it has no bars either.
+ */
+function sizeBench(reel: ReelConfig) {
+  const side = !stacked.matches && !main.classList.contains('no-code') && !main.classList.contains('revealing');
+  const player = viewport.parentElement as HTMLElement;
+  const short = (height: number | null) => {
+    player.classList.toggle('player--short', height !== null);
+    viewport.style.height = height === null ? '' : `${height}px`;
+  };
+  if (!side) {
+    short(null);
+    return;
+  }
+  const css = getComputedStyle(main);
+  const row = main.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+  // The stylesheet's height for the bench: clamp(340px, 100svh - 300px, 520px).
+  const bench = Math.min(520, Math.max(340, window.innerHeight - 300));
+  const controls = (viewport.nextElementSibling as HTMLElement).offsetHeight;
+  const aspect = reel.width / reel.height;
+  const hug = Math.round((bench - controls) * aspect);
+  const width = Math.min(hug, Math.round(row * 0.55));
+  main.style.setProperty('--reel-w', `${width}px`);
+  short(width < hug ? Math.round(width / aspect) : null);
+}
+window.addEventListener('resize', () => requestAnimationFrame(fit));
+
 function fit() {
   if (!config) return;
-  // Side by side, the reel's column hugs the picture, so a square reel leaves
-  // no bars; never more than 62% of the bench, so the script keeps room.
-  const box = main.getBoundingClientRect().width - parseFloat(getComputedStyle(main).paddingLeft) * 2;
-  const hug = Math.round((viewport.clientHeight * config.width) / config.height);
-  main.style.setProperty('--reel-w', `${Math.min(hug, Math.round(box * 0.62))}px`);
+  sizeBench(config);
   const css = getComputedStyle(viewport);
   const width = viewport.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   const height = viewport.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
