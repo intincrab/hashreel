@@ -1,7 +1,5 @@
 <div align="center">
 
-<a href="https://hashreel.vercel.app"><img src="docs/intro.gif" width="220" alt="The intro reel: this video is a link, typed out word by word"></a>
-
 <h1>hashreel</h1>
 
 <p><b>Videos that live in their link, and links that live in their video.</b></p>
@@ -123,7 +121,7 @@ for i in 0..400 {
 ```
 
 The [examples](examples/) have more: a bar chart, a terminal session typed
-out, orbits, a ripple field, and the intro above, which is 579 characters of
+out, orbits, a ripple field, and the intro, which is 579 characters of
 link.
 
 Scripts are [Rhai](https://rhai.rs): sandboxed, no network, no files, no DOM.
