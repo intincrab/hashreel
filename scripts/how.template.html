@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#181818" />
+    <meta name="description" content="How hashreel fits a whole video in a link, draws it in your browser, and hides the script in the grain of a download." />
+    <title>How it works · hashreel</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181818'/%3E%3Cpath d='M12.5 7 10.5 25M21.5 7l-2 18M7.5 13h18M6.5 19h18' stroke='%23f2f2f2' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  </head>
+  <body class="how">
+    <header class="top">
+      <p class="title">
+        <a class="title__name" href="./">hashreel</a>
+        <span class="title__line">how it works</span>
+      </p>
+      <div class="acts">
+        <a class="act act--main" href="./">Open the editor</a>
+      </div>
+    </header>
+
+    <main class="article">
+      <div class="article__intro">
+        <h1>How a video fits in a link</h1>
+        <p>A hashreel isn't stored anywhere. The link holds a short script, your browser runs it to draw every frame, and a download quietly carries the script with it. This page follows one reel, the first example, <a href="./">This video is a link</a>, the whole way through. Its numbers below are worked out live in this tab.</p>
+      </div>
+
+      <section class="step" aria-labelledby="s-file">
+        <h2 id="s-file">A link instead of a file</h2>
+        <div class="step__body">
+          <p>An ordinary video is a file of pixels: megabytes that have to be uploaded, stored and streamed from somewhere. A hashreel keeps the instructions instead of the pixels. Motion graphics, such as titles, charts and particles, are mostly shapes and timing, and a few lines of script describe them far more compactly than the frames they make.</p>
+          <figure class="diagram">
+            <pre role="img" aria-label="A video file goes to a server to be stored and streamed. A hashreel is a link of a few hundred characters that your browser draws.">{{file}}</pre>
+          </figure>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s-link">
+        <h2 id="s-link">What goes in the link</h2>
+        <div class="step__body">
+          <p>The script is compressed with DEFLATE, the same squeeze as a zip file. Then a version byte goes in front, and the result is written in URL-safe base64, letters and digits that survive being pasted into any chat or email. The <code>1</code> at the start is that version, so links made today keep working when the format grows.</p>
+          <figure class="diagram">
+            <pre role="img" aria-label="The script is compressed, given a version byte and written as URL-safe base64 after the hash sign.">{{pipeline}}</pre>
+          </figure>
+          <p>Edit the script and the link changes with it, character for character. There is nothing else to save.</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s-hash">
+        <h2 id="s-hash">Why after the #</h2>
+        <div class="step__body">
+          <p>Everything after the <code>#</code> in a link is the fragment, and browsers never send it to the server. The server only hands over this page. The reel itself goes from the link straight into your tab, so there is no upload, no account and nothing for anyone to keep.</p>
+          <figure class="diagram">
+            <pre role="img" aria-label="The part of the link before the hash goes to the server. The fragment after it stays in your browser.">{{fragment}}</pre>
+          </figure>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s-draw">
+        <h2 id="s-draw">Drawing every frame</h2>
+        <div class="step__body">
+          <p>The renderer is written in Rust and compiled to WebAssembly, and it runs in a worker beside the page. For each frame it sets <code>t</code> to the time in seconds and runs the script, which paints shapes and text onto the picture.</p>
+          <figure class="diagram">
+            <pre role="img" aria-label="Inside the tab, the link is decoded into the script. The Rust renderer runs it once per frame and the frame goes to the screen.">{{render}}</pre>
+          </figure>
+          <p>Fonts are built into the renderer, and <code>rnd</code> and <code>noise</code> are worked out from the numbers you give them rather than drawn by chance. So one link draws the same pixels in every browser and in the command-line tool.</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s-grain">
+        <h2 id="s-grain">A download keeps its script</h2>
+        <div class="step__body">
+          <p>An MP4 would normally lose the script. So every downloaded frame carries a piece of the link as film grain too faint to see. The picture is divided into a grid, 96 cells along its short side, and each cell nudges the brightness slightly up or down. Together the cells spell one packet: which piece this is, how many there are, 16 bytes of the link and a checksum, wrapped in error correction.</p>
+          <figure class="diagram">
+            <pre role="img" aria-label="Each cell of a frame nudges brightness up or down. Together the cells spell one packet of 16 bytes of the link with a checksum. The packets repeat over the frames.">{{grain}}</pre>
+          </figure>
+          <p>The packets repeat over and over through the video, so one noisy frame doesn't matter: reading many frames adds up enough signal. The grain is designed to come through re-encoding, resizing and a change of frame rate. It holds up to 128 packets, 2 KB of compressed script.</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s-check">
+        <h2 id="s-check">Checking a copy</h2>
+        <div class="step__body">
+          <p>Drop a downloaded MP4 on hashreel and it reads the grain back into the script. Then it draws every frame again and compares each one with the copy, block by block.</p>
+          <figure class="diagram">
+            <pre role="img" aria-label="The script is read from the grain of a copy, every frame is drawn again and compared with the copy. Small differences everywhere are compression; one region far off over several frames is an edit.">{{reveal}}</pre>
+          </figure>
+          <p>Compression leaves small differences everywhere, a little larger around fine detail. Each block is judged against honest blocks of similar texture, so a patch that stands out, and keeps standing out for several frames, is an edit. Reveal marks it on the copy and on its timeline.</p>
+        </div>
+      </section>
+
+      <section class="step" aria-labelledby="s-limits">
+        <h2 id="s-limits">Limits</h2>
+        <div class="step__body">
+          <dl class="limits">
+            <dt>Up to 2,000 characters</dt>
+            <dd>The link pastes anywhere.</dd>
+            <dt>Up to 8,000</dt>
+            <dd>Some chat apps cut long links short.</dd>
+            <dt>Beyond that</dt>
+            <dd>Too long for most chat apps; share the MP4 instead.</dd>
+            <dt>256 KB of script</dt>
+            <dd>The most a link may unpack to, so a hostile link can't flood your tab.</dd>
+            <dt>2 KB in the grain</dt>
+            <dd>The most compressed script a download can carry.</dd>
+          </dl>
+        </div>
+      </section>
+
+      <p class="article__end"><a class="act act--main" href="./">Open the editor</a></p>
+    </main>
+
+    <script type="module" src="/src/how.ts"></script>
+  </body>
+</html>
